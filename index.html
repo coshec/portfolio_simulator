@@ -3,35 +3,49 @@
 <title>Hypothetical Portfolio Tracker</title>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
 <style>
-body{font-family:system-ui,sans-serif;margin:0;background:#0f1419;color:#e6edf3}
-main{max-width:1100px;margin:auto;padding:20px}
-h1{font-size:24px} h2{font-size:18px} .sub{color:#8b98a5;font-size:14px}
-.card{background:#1a222c;border-radius:12px;padding:16px;margin:16px 0}
-table{width:100%;border-collapse:collapse;font-size:14px}
-th,td{padding:8px;text-align:right;border-bottom:1px solid #2a3542}
-th:first-child,td:first-child{text-align:left}
+:root{--paper:#faf9f5;--ink:#191612;--muted:#6f6a5f;--line:#ddd8cc;--accent:#0e5a44;--accent2:#b7791f}
+*{box-sizing:border-box}
+body{font-family:-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;margin:0;background:var(--paper);color:var(--ink);font-size:15px;line-height:1.55}
+main{max-width:1040px;margin:auto;padding:48px 24px 80px}
+h1{font-family:Georgia,"Times New Roman",serif;font-weight:400;font-size:44px;line-height:1.08;letter-spacing:-.01em;margin:0 0 10px}
+h2{font-family:Georgia,serif;font-weight:400;font-size:26px;margin:0 0 14px}
+.sub{color:var(--muted);font-size:13.5px}
+#meta{font-size:12px;text-transform:uppercase;letter-spacing:.14em;color:var(--muted);border-bottom:2px solid var(--ink);padding-bottom:16px}
+.card{background:transparent;border:0;border-top:1px solid var(--line);border-radius:0;padding:36px 0 8px;margin:0}
+table{width:100%;border-collapse:collapse;font-size:13.5px;font-variant-numeric:tabular-nums;margin-top:18px}
+th{font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);font-weight:600}
+th,td{padding:9px 8px;text-align:right;border-bottom:1px solid var(--line);vertical-align:top}
+th:first-child,td:first-child{text-align:left;padding-left:0}
+tbody tr:hover{background:#f2efe6}
+button{background:transparent;color:var(--ink);border:1px solid var(--ink);border-radius:999px;padding:7px 16px;cursor:pointer;font-size:13px}
+button:not(.off){background:var(--ink);color:var(--paper)}
+button.off{background:transparent;color:var(--muted);border-color:var(--line)}
+input[type=month]{font:inherit;font-size:13px;padding:6px 10px;border:1px solid var(--line);border-radius:6px;background:#fff}
+#indicators>div{background:transparent!important;border-top:2px solid var(--ink);border-radius:0!important;padding:10px 0!important}
+canvas{max-height:380px}
+@media(max-width:640px){h1{font-size:32px}main{padding:28px 16px 56px}table{font-size:12px}th,td{padding:7px 4px}}
 </style></head><body><main>
-<h1>Hypothetical Portfolio Tracker</h1>
+<p class="sub" style="text-transform:uppercase;letter-spacing:.16em;margin:0 0 12px">Hypothetical portfolios · US &amp; India · Updated weekly</p><h1>Leverage, patience,<br>and the all-weather alternative.</h1>
 <p class="sub" id="meta">Loading…</p>
 <div class="card"><h2>Market indicators</h2>
 <div id="indicators" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px"></div></div>
-<div class="card"><h2>US portfolios (USD)</h2><canvas id="chartUSD" height="380"></canvas>
+<div class="card"><h2>US portfolios (USD)</h2><canvas id="chartUSD" height="380"></canvas><p class="sub">Source: Yahoo Finance adjusted closes. Hypothetical; no taxes or costs.</p>
 <table id="tblUSD"><thead><tr><th>Portfolio</th><th>Value</th><th>Return</th><th>Max DD</th><th>Invested</th><th>Current state &amp; next action</th></tr></thead><tbody></tbody></table></div>
-<div class="card"><h2>Indian portfolios (INR)</h2><canvas id="chartINR" height="380"></canvas>
+<div class="card"><h2>Indian portfolios (INR)</h2><canvas id="chartINR" height="380"></canvas><p class="sub">Source: Yahoo Finance adjusted closes; 2x Nifty simulated from index. Hypothetical; no taxes or costs.</p>
 <table id="tblINR"><thead><tr><th>Portfolio</th><th>Value</th><th>Return</th><th>Max DD</th><th>Invested</th><th>Current state &amp; next action</th></tr></thead><tbody></tbody></table></div>
 
 <div class="card"><h2>Simulator: what if you had started earlier?</h2>
 <p class="sub">Pick a start month (Jan 2021 to today). Same amounts and rules as live tracking, run to today. Hypothetical backtest - past performance, cherry-picked starts flatter favourites; check drawdown, not just final value.</p>
 <p><button id="simUS">US (USD)</button> <button id="simIN">India (INR)</button>
 <label class="sub"> Start month <input type="month" id="simStart" min="2021-01" value="2022-01"></label></p>
-<canvas id="simChart" height="380"></canvas>
+<canvas id="simChart" height="380"></canvas><p class="sub">Source: Yahoo Finance adjusted closes. Log scale. Hypothetical backtest; no taxes or costs.</p>
 <table id="simTbl"><thead><tr><th>Portfolio</th><th>Final value</th><th>CAGR/XIRR</th><th>Max DD</th><th>Volatility</th><th>Invested</th></tr></thead><tbody></tbody></table></div>
 <div class="card"><h2>Why each portfolio exists</h2><div id="rationale"></div>
 <p class="sub" id="notes"></p>
 <p class="sub">Cadence: data refreshes weekly (Fridays). SIPs monthly x10 then hold, Sig plans quarterly, allocations annually, buy-and-hold never. Nothing needs daily attention.</p></div>
 </main>
 <script>
-const COLORS=['#4cc38a','#2f81f7','#f778ba','#ffa657','#d2a8ff','#8b98a5','#e3b341','#79c0ff','#56d4dd','#ff7b72','#a5d6ff'];
+const COLORS=['#0e5a44','#b7791f','#8c3b2e','#31556e','#6b5b95','#7a7a52','#a05c7a','#4a4a44','#2e7d6b','#c05a2e','#5b7a99'];Chart.defaults.font.family='-apple-system,Segoe UI,Helvetica,Arial,sans-serif';Chart.defaults.color='#6f6a5f';
 fetch('data.json').then(r=>r.json()).then(d=>{
  document.getElementById('meta').textContent=
   `Inception ${d.inception} · US $10,000 / SIP $1,000x10 · India Rs 1,00,000 / SIP Rs 10,000x10 · updated ${d.generated.slice(0,10)}`;
@@ -44,13 +58,13 @@ fetch('data.json').then(r=>r.json()).then(d=>{
    `<div class="sub">${v.note||''}</div>`; ig.appendChild(div);});
  [['USD','$'],['INR','Rs ']].forEach(([cur,sym])=>{
   const ps=d.portfolios.filter(p=>p.currency===cur);
-  new Chart(document.getElementById('chart'+cur),{type:'line',data:{labels:d.dates,
+  const ch=new Chart(document.getElementById('chart'+cur),{type:'line',data:{labels:d.dates,
    datasets:ps.map((p,i)=>({label:p.name,data:p.values,borderColor:COLORS[i%COLORS.length],
     borderWidth:2,pointRadius:0,tension:.1}))},
    options:{responsive:true,interaction:{mode:'index',intersect:false},
-    scales:{x:{ticks:{maxTicksLimit:12,color:'#8b98a5'},grid:{color:'#2a3542'}},
-            y:{ticks:{color:'#8b98a5',callback:v=>sym+v.toLocaleString()},grid:{color:'#2a3542'}}},
-    plugins:{legend:{labels:{color:'#e6edf3'}}}}});
+    scales:{x:{ticks:{maxTicksLimit:8,color:'#6f6a5f'},grid:{display:false},border:{color:'#191612'}},
+            y:{ticks:{color:'#6f6a5f',callback:v=>sym+v.toLocaleString()},grid:{color:'#e6e1d4'}}},
+    plugins:{legend:{onClick:legendClick,labels:{color:'#191612',boxWidth:18,boxHeight:2}}}}});rescaleY(ch);
   const tb=document.querySelector('#tbl'+cur+' tbody');
   ps.forEach(p=>{const m=p.metrics;const tr=document.createElement('tr');
    tr.innerHTML=`<td title="${p.description}">${p.name}</td><td>${sym}${m.final.toLocaleString()}</td>`+
@@ -62,6 +76,24 @@ fetch('data.json').then(r=>r.json()).then(d=>{
   div.innerHTML=`<p><strong>${p.name}.</strong> <span class="sub">${p.description}</span><br>${p.rationale}</p>`;
   rg.appendChild(div);});
 });
+</script>
+
+<script>
+// FiveThirtyEight-style: light horizontal gridlines only, axis rescales to visible series
+function rescaleY(chart){
+ let lo=Infinity,hi=-Infinity;
+ chart.data.datasets.forEach((ds,i)=>{if(chart.isDatasetVisible(i))
+  ds.data.forEach(v=>{if(v>0){lo=Math.min(lo,v);hi=Math.max(hi,v);}});});
+ if(!isFinite(lo))return;
+ const log=chart.options.scales.y.type==='logarithmic';
+ if(log){chart.options.scales.y.min=Math.pow(10,Math.floor(Math.log10(lo)));
+         chart.options.scales.y.max=Math.pow(10,Math.ceil(Math.log10(hi)));}
+ else{const pad=(hi-lo)*.08||hi*.05;
+      chart.options.scales.y.suggestedMin=Math.max(0,lo-pad);
+      chart.options.scales.y.suggestedMax=hi+pad;}
+ chart.update();}
+const legendClick=(e,item,legend)=>{const c=legend.chart;
+ c.setDatasetVisibility(item.datasetIndex,!c.isDatasetVisible(item.datasetIndex));rescaleY(c);};
 </script>
 <script>
 // ---- Simulator ----
@@ -140,10 +172,10 @@ function runSim(){
  simChart=new Chart(document.getElementById('simChart'),{type:'line',
   data:{labels:labels.filter((_,i)=>i%step===0),datasets},
   options:{responsive:true,interaction:{mode:'index',intersect:false},
-   scales:{x:{ticks:{maxTicksLimit:12,color:'#8b98a5'},grid:{color:'#2a3542'}},
-           y:{type:'logarithmic',ticks:{color:'#8b98a5',callback:v=>def.sym+(v>=1000?Math.round(v/1000)+'k':v)},grid:{color:'#2a3542'}}},
-   plugins:{title:{display:true,text:'Started '+labels[0]+' ('+simCur+')',color:'#e6edf3'},
-            legend:{labels:{color:'#e6edf3'}}}}});
+   scales:{x:{ticks:{maxTicksLimit:8,color:'#6f6a5f'},grid:{display:false},border:{color:'#191612'}},
+           y:{type:'logarithmic',ticks:{color:'#6f6a5f',callback:v=>def.sym+(v>=1000?Math.round(v/1000)+'k':v)},grid:{color:'#e6e1d4'}}},
+   plugins:{legend:{onClick:legendClick,labels:{color:'#191612',boxWidth:18,boxHeight:2}},title:{display:true,text:'Started '+labels[0]+' ('+simCur+')',color:'#191612'},
+            }}});rescaleY(simChart);
  const tb=document.querySelector('#simTbl tbody');tb.innerHTML='';
  rows.forEach(([name,m,inv])=>{const tr=document.createElement('tr');
   tr.innerHTML=`<td>${name}</td><td>${def.sym}${Math.round(m.final).toLocaleString()}</td><td>${m.cagr.toFixed(1)}%</td>`+
