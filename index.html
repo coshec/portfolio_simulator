@@ -24,23 +24,31 @@ input[type=month]{font:inherit;font-size:13px;padding:6px 10px;border:1px solid 
 #indicators>div{background:transparent!important;border-top:2px solid var(--ink);border-radius:0!important;padding:10px 0!important}
 canvas{max-height:380px}
 @media(max-width:640px){h1{font-size:32px}main{padding:28px 16px 56px}table{font-size:12px}th,td{padding:7px 4px}}
+html{scroll-behavior:smooth}h2{scroll-margin-top:24px}
+.detail{display:none}body.show-detail .detail{display:table-cell}
+.tbl-tools{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 4px}
+.tbl-tools button{font-size:12px;padding:5px 12px}
+th{cursor:pointer;user-select:none}th:hover{color:var(--ink)}
+.chart-tools{display:flex;gap:8px;margin:8px 0}
+.chart-tools button{font-size:12px;padding:5px 12px}
+@media(max-width:640px){.tbl-tools button,.chart-tools button{padding:8px 14px}}
 </style></head><body><main>
 <p class="sub" style="text-transform:uppercase;letter-spacing:.16em;margin:0 0 12px">Hypothetical portfolios · US &amp; India · Updated weekly</p><h1>Leverage, patience,<br>and the all-weather alternative.</h1>
 <p class="sub" id="meta">Loading…</p>
-<div class="card"><h2>Market indicators</h2>
+<div class="card"><h2 id="indicators-h">Market indicators</h2>
 <div id="indicators" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px"></div></div>
-<div class="card"><h2>US portfolios (USD)</h2><canvas id="chartUSD" height="380"></canvas><p class="sub">Source: Yahoo Finance adjusted closes. Hypothetical; no taxes or costs.</p>
-<table id="tblUSD"><thead><tr><th>Portfolio</th><th>Value</th><th>Return</th><th>Max DD</th><th>Invested</th><th>Current state &amp; next action</th></tr></thead><tbody></tbody></table></div>
-<div class="card"><h2>Indian portfolios (INR)</h2><canvas id="chartINR" height="380"></canvas><p class="sub">Source: Yahoo Finance adjusted closes; 2x Nifty simulated from index. Hypothetical; no taxes or costs.</p>
-<table id="tblINR"><thead><tr><th>Portfolio</th><th>Value</th><th>Return</th><th>Max DD</th><th>Invested</th><th>Current state &amp; next action</th></tr></thead><tbody></tbody></table></div>
-
-<div class="card"><h2>Simulator: what if you had started earlier?</h2>
+<div class="card"><h2 id="simulator-h">Simulator: what if you had started earlier?</h2>
 <p class="sub">Pick a start month (Jan 2021 to today). Same amounts and rules as live tracking, run to today. Hypothetical backtest - past performance, cherry-picked starts flatter favourites; check drawdown, not just final value.</p>
 <p><button id="simUS">US (USD)</button> <button id="simIN">India (INR)</button>
 <label class="sub"> Start month <input type="month" id="simStart" min="2021-01" value="2022-01"></label></p>
 <canvas id="simChart" height="380"></canvas><p class="sub">Source: Yahoo Finance adjusted closes. Log scale. Hypothetical backtest; no taxes or costs.</p>
-<table id="simTbl"><thead><tr><th>Portfolio</th><th>Final value</th><th>CAGR/XIRR</th><th>Max DD</th><th>Volatility</th><th>Invested</th></tr></thead><tbody></tbody></table></div>
-<div class="card"><h2>Why each portfolio exists</h2><div id="rationale"></div>
+<table id="simTbl"><thead><tr><th>Portfolio</th><th>Final value</th><th>CAGR/XIRR</th><th>Max DD</th><th class="detail">Volatility</th><th class="detail">Sharpe</th><th class="detail">Sortino</th><th>Invested</th></tr></thead><tbody></tbody></table></div>
+<div class="card"><h2 id="us-h">US portfolios (USD)</h2><canvas id="chartUSD" height="380"></canvas><p class="sub">Source: Yahoo Finance adjusted closes. Hypothetical; no taxes or costs.</p>
+<table id="tblUSD"><thead><tr><th>Portfolio</th><th>Value</th><th>Return</th><th>Max DD</th><th class="detail">Sharpe</th><th class="detail">Sortino</th><th class="detail">Volatility</th><th>Invested</th><th>Current state &amp; next action</th></tr></thead><tbody></tbody></table></div>
+<div class="card"><h2 id="india-h">Indian portfolios (INR)</h2><canvas id="chartINR" height="380"></canvas><p class="sub">Source: Yahoo Finance adjusted closes; 2x Nifty simulated from index. Hypothetical; no taxes or costs.</p>
+<table id="tblINR"><thead><tr><th>Portfolio</th><th>Value</th><th>Return</th><th>Max DD</th><th class="detail">Sharpe</th><th class="detail">Sortino</th><th class="detail">Volatility</th><th>Invested</th><th>Current state &amp; next action</th></tr></thead><tbody></tbody></table></div>
+
+<div class="card"><h2 id="rationale-h">Why each portfolio exists</h2><div id="rationale"></div>
 <p class="sub" id="notes"></p>
 <p class="sub">Cadence: data refreshes weekly (Fridays). SIPs monthly x10 then hold, Sig plans quarterly, allocations annually, buy-and-hold never. Nothing needs daily attention.</p></div>
 </main>
@@ -60,7 +68,7 @@ fetch('data.json').then(r=>r.json()).then(d=>{
   const ps=d.portfolios.filter(p=>p.currency===cur);
   const ch=new Chart(document.getElementById('chart'+cur),{type:'line',data:{labels:d.dates,
    datasets:ps.map((p,i)=>({label:p.name,data:p.values,borderColor:COLORS[i%COLORS.length],
-    borderWidth:2,pointRadius:0,tension:.1}))},
+    borderWidth:p.name.includes('index')?2.5:2,borderDash:p.name.includes('index')?[7,4]:[],borderColor:p.name.includes('index')?'#191612':COLORS[i%COLORS.length],pointRadius:0,tension:.1}))},
    options:{responsive:true,interaction:{mode:'index',intersect:false},
     scales:{x:{ticks:{maxTicksLimit:8,color:'#6f6a5f'},grid:{display:false},border:{color:'#191612'}},
             y:{ticks:{color:'#6f6a5f',callback:v=>sym+v.toLocaleString()},grid:{color:'#e6e1d4'}}},
@@ -68,7 +76,7 @@ fetch('data.json').then(r=>r.json()).then(d=>{
   const tb=document.querySelector('#tbl'+cur+' tbody');
   ps.forEach(p=>{const m=p.metrics;const tr=document.createElement('tr');
    tr.innerHTML=`<td title="${p.description}">${p.name}</td><td>${sym}${m.final.toLocaleString()}</td>`+
-    `<td>${m.returnPct}%</td><td>${m.maxDD}%</td><td>${sym}${p.contributed.toLocaleString()}</td>`+
+    `<td>${m.returnPct}%</td><td>${m.maxDD}%</td><td class="detail">${m.sharpe??'—'}</td><td class="detail">${m.sortino??'—'}</td><td class="detail">${m.vol?m.vol+'%':'—'}</td><td>${sym}${p.contributed.toLocaleString()}</td>`+
     `<td style="text-align:left" class="sub">${p.signal}</td>`; tb.appendChild(tr);});
  });
  const rg=document.getElementById('rationale');
@@ -101,21 +109,21 @@ const SIM_DEFS={
  USD:{cap:10000,sip:1000,sym:'$',list:[
   ['QLD buy & hold',{type:'bh',sym:'QLD'}],['QLD 6Sig',{type:'sig',sym:'QLD',res:'SGOV',g:.06}],
   ['TQQQ 9Sig',{type:'sig',sym:'TQQQ',res:'SGOV',g:.09}],['TQQQ SIP',{type:'sip',sym:'TQQQ'}],
-  ['QLD SIP',{type:'sip',sym:'QLD'}],['QQQ buy & hold',{type:'bh',sym:'QQQ'}],
+  ['QLD SIP',{type:'sip',sym:'QLD'}],['QQQ Dynamic SIP (P/E)',{type:'dynsip',sym:'QQQ',cash:'SGOV',pe:'NDX'}],['QQQ buy & hold',{type:'bh',sym:'QQQ'}],
   ['All Weather (Dalio)',{type:'alloc',w:{VTI:.30,TLT:.40,IEF:.15,GLD:.075,DBC:.075}}],
   ['All Weather, QLD sleeve',{type:'alloc',w:{QLD:.30,TLT:.40,IEF:.15,GLD:.075,DBC:.075}}],
   ['Golden Butterfly',{type:'alloc',w:{VTI:.40,TLT:.20,SHY:.20,GLD:.20}}],
   ['Permanent Portfolio',{type:'alloc',w:{VTI:.25,TLT:.25,GLD:.25,SHY:.25}}],
-  ['60/40',{type:'alloc',w:{VTI:.60,IEF:.40}}]],
+  ['60/40',{type:'alloc',w:{VTI:.60,IEF:.40}}],['S&P 500 index',{type:'bh',sym:'^GSPC'}],['Nasdaq-100 index',{type:'bh',sym:'^NDX'}]],
   show:['QLD buy & hold','QLD 6Sig','QQQ buy & hold','All Weather (Dalio)']},
  INR:{cap:100000,sip:10000,sym:'Rs ',list:[
-  ['NiftyBeES buy & hold',{type:'bh',sym:'NIFTYBEES.NS'}],['NiftyBeES SIP',{type:'sip',sym:'NIFTYBEES.NS'}],
+  ['NiftyBeES buy & hold',{type:'bh',sym:'NIFTYBEES.NS'}],['NiftyBeES SIP',{type:'sip',sym:'NIFTYBEES.NS'}],['NiftyBeES Dynamic SIP (P/E)',{type:'dynsip',sym:'NIFTYBEES.NS',cash:'LIQUID',pe:'NIFTY'}],
   ['Nifty 2x (simulated futures)',{type:'bh',sym:'NIFTY2X'}],
   ['Nifty 2x Sig',{type:'sig',sym:'NIFTY2X',res:'LIQUID',g:.04}],
   ['Nifty 2x SIP',{type:'sip',sym:'NIFTY2X'}],
   ['India All Weather',{type:'alloc',w:{'NIFTYBEES.NS':.30,'LTGILTBEES.NS':.40,LIQUID:.15,'GOLDBEES.NS':.15}}],
   ['India 60/40',{type:'alloc',w:{'NIFTYBEES.NS':.60,'LTGILTBEES.NS':.40}}],
-  ['India Permanent Portfolio',{type:'alloc',w:{'NIFTYBEES.NS':.25,'LTGILTBEES.NS':.25,'GOLDBEES.NS':.25,LIQUID:.25}}]],
+  ['India Permanent Portfolio',{type:'alloc',w:{'NIFTYBEES.NS':.25,'LTGILTBEES.NS':.25,'GOLDBEES.NS':.25,LIQUID:.25}}],['Nifty 50 index',{type:'bh',sym:'^NSEI'}]],
   show:['NiftyBeES buy & hold','Nifty 2x Sig','Nifty 2x (simulated futures)','India All Weather']}};
 let simData=null,simCur='USD',simChart=null;
 function simulate(def,cur,i0){
@@ -127,6 +135,21 @@ function simulate(def,cur,i0){
   flows.push([D[i0],-invested]);
   for(let i=i0;i<n;i++){if(i>i0&&month(D[i])!==month(D[i-1])&&done<10){sh+=SIM_DEFS[cur].sip/P[def.sym][i];invested+=SIM_DEFS[cur].sip;done++;flows.push([D[i],-SIM_DEFS[cur].sip]);}
    vals.push(sh*P[def.sym][i]);}}
+
+ else if(def.type==='dynsip'){
+  const pe=simData.pe[def.pe];
+  const peAt=d=>{let v=pe.values[0];for(let k=0;k<pe.dates.length;k++){if(pe.dates[k]<=d)v=pe.values[k];else break;}return v;};
+  const mult=p=>{const z=(p-pe.mean)/pe.sd;
+   if(z<-2)return 1.5;if(z<=-2)return 1.4;if(z<=-1.5)return 1.3;if(z<=-1)return 1.2;if(z<=-0.5)return 1.1;
+   if(z>2)return 0;if(z>=2)return 0.6;if(z>=1.5)return 0.7;if(z>=1)return 0.8;if(z>=0.5)return 0.9;return 1;};
+  let cash=cap,sh=0,done=0;
+  for(let i=i0;i<n;i++){
+   if((i===i0||month(D[i])!==month(D[i-1]))&&done<10){
+    const amt=Math.min(SIM_DEFS[cur].sip*mult(peAt(D[i])),cash);
+    sh+=amt/P[def.sym][i];cash-=amt;done++;}
+   if(i>i0)cash*=P[def.cash][i]/P[def.cash][i-1];
+   vals.push(sh*P[def.sym][i]+cash);}
+  invested=cap;}
  else if(def.type==='sig'){let sh=.6*cap/P[def.sym][i0],ssh=.4*cap/P[def.res][i0],target=.6*cap*(1+def.g),skip=0,prev=P[def.sym][i0],hist=[];
   for(let i=i0;i<n;i++){vals.push(sh*P[def.sym][i]+ssh*P[def.res][i]);
    const qEnd=i<n-1&&quarter(D[i+1])!==quarter(D[i]);
@@ -154,7 +177,11 @@ function simMetrics(vals,invested,flows,i0){
   let lo=-.9,hi=5;for(let k=0;k<80;k++){const mid=(lo+hi)/2;npv(mid)>0?lo=mid:hi=mid;}
   cagr=(lo+hi)/2*100;}
  else cagr=(Math.pow(vals[n-1]/invested,1/yrs)-1)*100;
- return{final:vals[n-1],cagr,dd:dd*100,vol};}
+ const downside=Math.sqrt(rets.filter(r=>r<0).reduce((a,b)=>a+(b-mean)**2,0)/Math.max(1,rets.filter(r=>r<0).length));
+ const sharpe=mean/(vol/100/Math.sqrt(252))*Math.sqrt(252)/Math.sqrt(252)*Math.sqrt(252);
+ return{final:vals[n-1],cagr,dd:dd*100,vol,
+  sharpe:vol?mean/Math.sqrt(rets.reduce((a,b)=>a+(b-mean)**2,0)/rets.length)*Math.sqrt(252):0,
+  sortino:downside?mean/downside*Math.sqrt(252):0};}
 function runSim(){
  if(!simData)return;
  const start=document.getElementById('simStart').value;
@@ -165,8 +192,8 @@ function runSim(){
  def.list.forEach(([name,d],idx)=>{
   const{vals,invested,flows}=simulate(d,simCur,i0);
   const m=simMetrics(vals,invested,flows,i0);
-  datasets.push({label:name,data:vals.filter((_,i)=>i%step===0),borderColor:COLORS[idx%COLORS.length],
-   borderWidth:2,pointRadius:0,tension:.1,hidden:!def.show.includes(name)});
+  datasets.push({label:name,data:vals.filter((_,i)=>i%step===0),borderColor:name.includes('index')?'#191612':COLORS[idx%COLORS.length],borderDash:name.includes('index')?[7,4]:[],
+   borderWidth:name.includes('index')?2.5:2,pointRadius:0,tension:.1,hidden:!def.show.includes(name)&&!name.includes('index')});
   rows.push([name,m,invested]);});
  if(simChart)simChart.destroy();
  simChart=new Chart(document.getElementById('simChart'),{type:'line',
@@ -179,7 +206,7 @@ function runSim(){
  const tb=document.querySelector('#simTbl tbody');tb.innerHTML='';
  rows.forEach(([name,m,inv])=>{const tr=document.createElement('tr');
   tr.innerHTML=`<td>${name}</td><td>${def.sym}${Math.round(m.final).toLocaleString()}</td><td>${m.cagr.toFixed(1)}%</td>`+
-   `<td>${m.dd.toFixed(1)}%</td><td>${m.vol.toFixed(1)}%</td><td>${def.sym}${inv.toLocaleString()}</td>`;
+   `<td>${m.dd.toFixed(1)}%</td><td class="detail">${m.vol.toFixed(1)}%</td><td class="detail">${m.sharpe.toFixed(2)}</td><td class="detail">${m.sortino.toFixed(2)}</td><td>${def.sym}${inv.toLocaleString()}</td>`;
   tb.appendChild(tr);});
  document.getElementById('simUS').className=simCur==='USD'?'':'off';
  document.getElementById('simIN').className=simCur==='INR'?'':'off';}
@@ -189,5 +216,86 @@ document.getElementById('simStart').onchange=runSim;
 fetch('sim-data.json').then(r=>r.json()).then(d=>{simData=d;
  const inp=document.getElementById('simStart');
  inp.max=d.dates[d.dates.length-1].slice(0,7);runSim();});
+</script>
+
+<button id="tocBtn" aria-label="Contents" style="position:fixed;right:18px;bottom:18px;z-index:50;width:48px;height:48px;border-radius:50%;background:var(--ink);color:var(--paper);border:0;font-size:20px;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.25)">&#9776;</button>
+<nav id="tocMenu" style="display:none;position:fixed;right:18px;bottom:76px;z-index:50;background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:10px 0;box-shadow:0 8px 28px rgba(0,0,0,.18);min-width:220px">
+<a href="#indicators-h" style="display:block;padding:10px 18px;color:var(--ink);text-decoration:none">Market indicators</a>
+<a href="#simulator-h" style="display:block;padding:10px 18px;color:var(--ink);text-decoration:none">Simulator</a>
+<a href="#us-h" style="display:block;padding:10px 18px;color:var(--ink);text-decoration:none">US portfolios (live)</a>
+<a href="#india-h" style="display:block;padding:10px 18px;color:var(--ink);text-decoration:none">Indian portfolios (live)</a>
+<a href="#rationale-h" style="display:block;padding:10px 18px;color:var(--ink);text-decoration:none">Why each portfolio exists</a>
+</nav>
+<script>
+const tocMenu=document.getElementById('tocMenu');
+document.getElementById('tocBtn').onclick=()=>{tocMenu.style.display=tocMenu.style.display==='none'?'block':'none';};
+tocMenu.querySelectorAll('a').forEach(a=>a.onclick=()=>{tocMenu.style.display='none';});
+document.addEventListener('click',e=>{if(!tocMenu.contains(e.target)&&e.target.id!=='tocBtn')tocMenu.style.display='none';});
+</script>
+
+<script>
+// ---- Table/chart enhancements: top-5 + show more, detail columns, sorting, CSV, share/download ----
+function enhanceTable(table){
+ if(!table||table.dataset.enhanced)return;table.dataset.enhanced=1;
+ const tools=document.createElement('div');tools.className='tbl-tools';
+ tools.innerHTML='<button data-a="more">Show more</button><button data-a="detail">Detail columns</button><button data-a="csv">Export CSV</button>';
+ table.parentNode.insertBefore(tools,table);
+ const rows=()=>[...table.querySelectorAll('tbody tr')];
+ function applyTop5(expanded){
+  const rs=rows().slice().sort((a,b)=>
+   parseFloat(b.cells[1].textContent.replace(/[^0-9.-]/g,''))-parseFloat(a.cells[1].textContent.replace(/[^0-9.-]/g,'')));
+  rs.forEach((r,i)=>{r.style.display=(!expanded&&i>=5)?'none':'';});
+  tools.querySelector('[data-a=more]').textContent=expanded?'Show less':'Show more ('+Math.max(0,rs.length-5)+' hidden)';}
+ let expanded=false;applyTop5(false);
+ tools.onclick=e=>{const a=e.target.dataset.a;if(!a)return;
+  if(a==='more'){expanded=!expanded;applyTop5(expanded);}
+  if(a==='detail'){document.body.classList.toggle('show-detail');
+   e.target.textContent=document.body.classList.contains('show-detail')?'Hide detail columns':'Detail columns';}
+  if(a==='csv'){
+   const lines=[...table.querySelectorAll('tr')].map(tr=>
+    [...tr.cells].map(c=>'"'+c.textContent.trim().replace(/"/g,'""')+'"').join(','));
+   const blob=new Blob([lines.join('\n')],{type:'text/csv'});
+   const aEl=document.createElement('a');aEl.href=URL.createObjectURL(blob);
+   aEl.download=(table.id||'table')+'.csv';aEl.click();URL.revokeObjectURL(aEl.href);}};
+ table.querySelectorAll('th').forEach((th,idx)=>{th.title='Tap to sort';
+  th.onclick=()=>{const dir=th.dataset.dir==='asc'?'desc':'asc';th.dataset.dir=dir;
+   const tb=table.querySelector('tbody');
+   rows().sort((a,b)=>{const x=a.cells[idx].textContent.trim(),y=b.cells[idx].textContent.trim();
+    const nx=parseFloat(x.replace(/[^0-9.-]/g,'')),ny=parseFloat(y.replace(/[^0-9.-]/g,''));
+    const cmp=isNaN(nx)||isNaN(ny)?x.localeCompare(y):nx-ny;
+    return dir==='asc'?cmp:-cmp;}).forEach(r=>tb.appendChild(r));
+   if(!expanded)applyTop5(false);};});
+}
+function enhanceChart(canvas){
+ if(!canvas||canvas.dataset.enhanced)return;canvas.dataset.enhanced=1;
+ const tools=document.createElement('div');tools.className='chart-tools';
+ tools.innerHTML='<button data-a="dl">Download chart</button><button data-a="share">Share</button>';
+ canvas.parentNode.insertBefore(tools,canvas.nextSibling);
+ tools.onclick=async e=>{const a=e.target.dataset.a;if(!a)return;
+  const name=(canvas.id||'chart')+'.png';
+  if(a==='dl'){const aEl=document.createElement('a');aEl.href=canvas.toDataURL('image/png');aEl.download=name;aEl.click();}
+  if(a==='share'){
+   try{const blob=await new Promise(r=>canvas.toBlob(r,'image/png'));
+    const file=new File([blob],name,{type:'image/png'});
+    if(navigator.canShare&&navigator.canShare({files:[file]}))
+     await navigator.share({files:[file],title:document.title,text:location.href});
+    else if(navigator.share)await navigator.share({title:document.title,url:location.href});
+    else{await navigator.clipboard.writeText(location.href);e.target.textContent='Link copied';}
+   }catch(err){/* user cancelled */}}};
+}
+function enhanceAll(){
+ document.querySelectorAll('table').forEach(enhanceTable);
+ document.querySelectorAll('canvas').forEach(enhanceChart);
+ // charts: only top-5 by final value visible initially
+ document.querySelectorAll('canvas').forEach(cv=>{
+  const chart=Chart.getChart(cv);if(!chart)return;
+  const ranked=chart.data.datasets.map((ds,i)=>[ds.data[ds.data.length-1]||0,i])
+   .sort((a,b)=>b[0]-a[0]);
+  ranked.forEach(([,i],rank)=>chart.setDatasetVisibility(i,rank<5||chart.data.datasets[i].label.includes('index')));
+  if(window.rescaleY)rescaleY(chart);});
+}
+window.addEventListener('load',()=>setTimeout(enhanceAll,600));
+if(window.runSim){const _origRunSim=window.runSim;
+ window.runSim=function(){_origRunSim();setTimeout(enhanceAll,50);};}
 </script>
 </body></html>
