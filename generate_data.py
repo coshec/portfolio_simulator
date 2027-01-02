@@ -193,7 +193,9 @@ v,c,s=sip('NIFTY2X',10000,10,I); add('Nifty 2x SIP','INR','Rs 10,000/month x 10 
 def last(sym):
     try: return get(sym)[sym].dropna()
     except Exception: return None
-def pct(s,n): return round((s.iloc[-1]/s.iloc[-n]-1)*100,1) if s is not None and len(s)>n else None
+def pct(s,n):
+    if s is None or len(s)<20: return None
+    n=min(n,len(s)-1); return round((s.iloc[-1]/s.iloc[-1-n]-1)*100,1)
 ind={}
 for label,sym,unit,note in [
  ('US 10Y yield','%5ETNX','%','Long rate: drives TLT and growth-stock discount rates'),
@@ -235,6 +237,27 @@ try:
     s=pd.read_csv(io.StringIO(r.text)).dropna()
     ind['India 10Y yield']={'value':round(float(s.iloc[-1,1]),2),'unit':'%','note':'Monthly, FRED/OECD'}
 except Exception as e: print('India 10Y failed',e)
+
+# ---- long-only investor sentiment per indicator: green = favourable, red = unfavourable ----
+def _sent(key):
+    v=ind[key]['value']
+    if 'P/E' in key:
+        mean=24.5 if 'trailing' in key else PE['NDX' if 'Nasdaq' in key else 'NIFTY']['mean']
+        return 'positive' if v<mean else 'negative'  # cheap vs history favours buyer
+    if key=='VIX': return 'negative' if v>19.5 else 'positive'      # above long-run avg fear
+    if key=='VXN': return 'negative' if v>24 else 'positive'
+    if key=='India VIX': return 'negative' if v>15 else 'positive'
+    if key=='US 10Y yield': return 'negative' if v>4.5 else 'positive'  # high discount rate hurts equities/bonds
+    if key=='India 10Y yield': return 'negative' if v>7.5 else 'positive'
+    if key=='US 3M T-bill yield': return 'positive' if v>3 else 'neutral'  # reservoir earns well
+    if key=='10Y-3M spread': return 'positive' if v>0 else 'negative'    # inverted = recession signal
+    if key=='TLT price': return 'positive' if (ind[key].get('change1y') or 0)>0 else 'negative'
+    if key=='Dollar index (DXY)': return 'negative' if (ind[key].get('change1y') or 0)>0 else 'positive'
+    if key=='USD/INR': return 'negative' if (ind[key].get('change1y') or 0)>0 else 'positive'  # rupee weakening
+    if key=='QQQ vs 200-day avg': return 'positive' if v>0 else 'negative'
+    if key=='Nifty 50': return 'positive' if 'vs 200-day' in ind[key]['note'] and not ind[key]['note'].startswith('-') else 'negative'
+    return 'neutral'
+for _k in ind: ind[_k]['sentiment']=_sent(_k)
 
 out={'inception':'2027-01-01','generated':datetime.datetime.now(datetime.timezone.utc).isoformat(),
      'dates':dates,'portfolios':P,'indicators':ind,

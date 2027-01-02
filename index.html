@@ -59,11 +59,32 @@ fetch('data.json').then(r=>r.json()).then(d=>{
   `Inception ${d.inception} · US $10,000 / SIP $1,000x10 · India Rs 1,00,000 / SIP Rs 10,000x10 · updated ${d.generated.slice(0,10)}`;
  document.getElementById('notes').textContent=d.notes;
  const ig=document.getElementById('indicators');
- Object.entries(d.indicators||{}).forEach(([k,v])=>{const div=document.createElement('div');
-  div.style.cssText='background:#0f1419;border-radius:10px;padding:12px';
-  div.innerHTML=`<div class="sub">${k}</div><div style="font-size:24px;font-weight:600">${v.unit==='$'?'$':''}${v.value}${v.unit!=='$'?v.unit:''}</div>`+
+ const GROUPS=[['Valuation',['Nasdaq-100 forward P/E','Nasdaq-100 trailing P/E','Nifty 50 P/E']],
+  ['Rates & bonds',['US 10Y yield','US 3M T-bill yield','10Y-3M spread','India 10Y yield','TLT price']],
+  ['Volatility',['VIX','VXN','India VIX']],
+  ['Trend & currency',['QQQ vs 200-day avg','Nifty 50','Dollar index (DXY)','USD/INR']]];
+ const seen=new Set();
+ const renderTile=(k,v)=>{
+  const INDIA=['Nifty 50','India VIX','India 10Y yield','USD/INR','Nifty 50 P/E'];
+  const GLOBAL=['Dollar index (DXY)'];
+  const col=INDIA.includes(k)?'#b7791f':GLOBAL.includes(k)?'#6f6a5f':'#0e5a44';
+  const arrow=v.sentiment==='positive'?'<span style="color:#0e7a4a">&#9650;</span>'
+             :v.sentiment==='negative'?'<span style="color:#b03a2e">&#9660;</span>'
+             :'<span style="color:#6f6a5f">&#9644;</span>';
+  const div=document.createElement('div');
+  div.style.cssText='border-top:3px solid '+col+';padding:10px 0';
+  div.innerHTML=`<div class="sub">${k}</div><div style="font-size:24px;font-weight:600">${v.unit==='$'?'$':''}${v.value}${v.unit!=='$'?v.unit:''} <span style="font-size:15px">${arrow}</span></div>`+
    (v.change1y!==undefined&&v.change1y!==null?`<div class="sub">1y ${v.change1y>0?'+':''}${v.change1y}%</div>`:'')+
-   `<div class="sub">${v.note||''}</div>`; ig.appendChild(div);});
+   `<div class="sub">${v.note||''}</div>`;
+  ig.appendChild(div);};
+ GROUPS.forEach(([gname,keys])=>{
+  const present=keys.filter(k=>d.indicators&&d.indicators[k]);
+  if(!present.length)return;
+  const gh=document.createElement('div');
+  gh.style.cssText='grid-column:1/-1;font-size:11px;text-transform:uppercase;letter-spacing:.14em;color:var(--muted);margin-top:10px';
+  gh.textContent=gname;ig.appendChild(gh);
+  present.forEach(k=>{seen.add(k);renderTile(k,d.indicators[k]);});});
+ Object.entries(d.indicators||{}).forEach(([k,v])=>{if(!seen.has(k))renderTile(k,v);});
  [['USD','$'],['INR','Rs ']].forEach(([cur,sym])=>{
   const ps=d.portfolios.filter(p=>p.currency===cur);
   const ch=new Chart(document.getElementById('chart'+cur),{type:'line',data:{labels:d.dates,
